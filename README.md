@@ -1,55 +1,56 @@
 # Codexmeter
 
-Codexmeter is a prototype firmware and local Codex plugin for turning an
-M5Stack StickS3 into a small desktop usage monitor.
+Codexmeter 是一個原型專案，包含 M5Stack StickS3 韌體與本地 Codex plugin，可把
+StickS3 變成一個放在桌上的 Codex 使用量監視器。
 
-The StickS3 shows Codex usage over BLE: a GIF pet, a 5-hour usage bar, a 7-day
-usage bar, reset countdowns, and live state changes such as `busy`, `idle`,
-`completed`, `attention`, `dizzy`, `heart`, and `sleep`.
+裝置會透過 BLE 顯示：
 
-This project is a personal fork of Anthropic's
+- GIF 寵物
+- 5 小時使用量進度條
+- 7 天使用量進度條
+- 重置倒數
+- 即時狀態切換，例如 `busy`、`idle`、`completed`、`attention`、`dizzy`、`heart`、`sleep`
+
+這個專案是 Anthropic
 [`claude-desktop-buddy`](https://github.com/anthropics/claude-desktop-buddy)
-reference firmware. The BLE display idea comes from that reference project,
-but this fork is focused on Codex, M5Stack StickS3, GIF pets, and a local Codex
-usage bridge.
+的個人分支，核心方向改成以 Codex、M5Stack StickS3、GIF 寵物與本地使用量橋接為主。
 
 <p align="center">
   <img src="docs/codex-usage-stick-landscape.jpeg" height="500" alt="Codex Usage Stick landscape dashboard">
   <img src="docs/codex-usage-stick-portrait.gif" height="500" alt="Codex Usage Stick portrait dashboard animation">
 </p>
 
-## What It Displays
+## 顯示內容
 
-- GIF pet area.
-- `CODEX USAGE` header with `LIVE` or `WAIT`.
-- Primary usage window labeled `5h`.
-- Secondary usage window labeled `7d`.
-- Reset countdowns for both windows.
-- Color-coded usage bars:
-  - `0-34%`: blue
-  - `35-69%`: green
-  - `70-100%`: orange
-- Color-coded reset time values:
-  - `5h`: green above 3h, orange above 1h, red at 1h or below
-  - `7d`: green above 4d, orange above 2d, red at 2d or below
+- GIF 寵物區
+- `CODEX USAGE` 標題，狀態為 `LIVE` 或 `WAIT`
+- `5h` 主使用量視窗
+- `7d` 次使用量視窗
+- 兩個視窗各自的重置倒數
+- 使用量顏色分段：
+  - `0-34%`：藍色
+  - `35-69%`：綠色
+  - `70-100%`：橘色
+- 重置倒數顏色分段：
+  - `5h`：大於 3 小時為綠色，大於 1 小時為橘色，1 小時內為紅色
+  - `7d`：大於 4 天為綠色，大於 2 天為橘色，2 天內為紅色
 
-Portrait mode places the pet above the usage bars. Landscape mode places the
-pet on the left and usage bars on the right.
+直式模式會把寵物放在上方；橫式模式會把寵物放在左側、使用量放在右側。
 
-## Hardware
+## 硬體
 
-Tested target:
+目前測試目標：
 
 ```text
 M5Stack StickS3 / ESP32-S3
 ```
 
-## Quick Start
+## 快速開始
 
-For a full walkthrough, use [docs/USAGE.md](docs/USAGE.md).
-Remember to install PlatformIO before building or flashing the firmware.
+完整安裝步驟請看 [docs/USAGE.md](docs/USAGE.md)。
+開始前請先安裝 PlatformIO。
 
-### 1. Build And Flash Firmware
+### 1. 編譯與燒錄韌體
 
 ```bash
 git clone https://github.com/openelab-commits/codex-desktop-buddy.git
@@ -59,25 +60,24 @@ pio run -e m5stack-sticks3 -t upload
 pio run -e m5stack-sticks3 -t uploadfs
 ```
 
-When flashing firmware or uploading filesystem data, hold the lower-left side
-button to enter flashing mode. Short-press twice to power off, and short-press
-once to power on.
+燒錄韌體或上傳檔案系統時，按住左下按鍵進入燒錄模式。
+短按兩下關機，短按一下開機。
 
-### 2. Install The Codex Plugin
+### 2. 安裝 Codex Plugin
 
-Install Python BLE support:
+先安裝 Python BLE 相依：
 
 ```bash
 python3 -m pip install bleak
 ```
 
-In Codex, open:
+在 Codex 內打開：
 
 ```text
 Settings -> Plugins -> Add plugin marketplace
 ```
 
-Fill the dialog like this:
+填入：
 
 ```text
 Source:
@@ -91,127 +91,116 @@ main
   <img src="docs/codex-plugin-add-marketplace.jpeg" width="640" alt="Add the Codex Usage Stick plugin marketplace">
 </p>
 
-Choose `Codex Usage Stick Local` and add it.
+接著選擇 `Codex Usage Stick Local` 並加入。
 
 <p align="center">
   <img src="docs/codex-plugin-choose-local.jpeg" width="640" alt="Choose Codex Usage Stick Local in Codex plugins">
 </p>
 
-If you publish this under your own fork, use your own GitHub `owner/repo` in
-the `Source` field.
+如果你是用自己的 fork，`Source` 請改成你自己的 GitHub `owner/repo`。
 
-Open a new Codex window, type `$codex-usage-stick`, choose the plugin skill,
-and send this prompt:
+開一個新的 Codex 視窗，輸入 `$codex-usage-stick`，選擇這個 skill，然後送出：
 
 ```text
 Help me enable hooks and generate three corresponding hooks: SessionStart, UserPromptSubmit, and PermissionRequest. They need to be triggered both inside and outside the project.
 ```
 
-Codex should create the three hooks that start the BLE bridge.
+正常情況下，Codex 會建立這三個 hooks，並在需要時啟動 BLE bridge。
 
-CLI fallback:
+CLI 備用方式：
 
-Make plugin_hooks = true on bash:
+先確認 `plugin_hooks` 是否已啟用：
 
 ```bash
 /Applications/Codex.app/Contents/Resources/codex features list | grep plugin_hooks
 ```
 
-if it turns out:
-```bash
-plugin_hooks    under development    true
-```
-plugin_hooks = true, if not
-Enable plugin hooks on bash:
+如果結果不是 `true`，手動啟用：
 
 ```bash
 /Applications/Codex.app/Contents/Resources/codex features enable plugin_hooks
 ```
 
-
- Confirm the plugin is enabled:
+確認 plugin 是否已啟用：
 
 ```bash
 grep -n 'codex-usage-stick' ~/.codex/config.toml
 ```
-Normally turn out:
-```bash
-[plugins."codex-usage-stick@codex-usage-stick-marketplace"]
-enabled = true
-```
 
-If the plugin does not enable automatically, add this to `~/.codex/config.toml`:
-
-```bash
-open -a TextEdit ~/.codex/config.toml
-```
-
-add this at the end:
+正常應該會看到：
 
 ```toml
 [plugins."codex-usage-stick@codex-usage-stick-marketplace"]
 enabled = true
 ```
 
-Restart Codex. When Codex asks whether to trust the hooks, approve them. The
-hooks start a local BLE bridge and forward permission prompts to the StickS3;
-they do not send data to an external server.
+如果沒有，手動加到 `~/.codex/config.toml`：
+
+```toml
+[plugins."codex-usage-stick@codex-usage-stick-marketplace"]
+enabled = true
+```
+
+重啟 Codex。若 Codex 詢問是否信任 hooks，請允許。這些 hooks 只會：
+
+- 啟動本地 BLE bridge
+- 把權限請求轉送到 StickS3
+
+不會把資料送到外部伺服器。
+
+CLI 也可直接安裝 marketplace：
 
 ```bash
 /Applications/Codex.app/Contents/Resources/codex plugin marketplace add openelab-commits/codex-desktop-buddy --ref main
 ```
 
-### 3. Trigger The Bridge
+### 3. 觸發 BLE Bridge
 
-After Codex restarts, make sure Bluetooth is enabled on the computer.
-Send any message in Codex. Codex will try to connect to the hardware and the
-StickS3 should show a pairing code.
+重啟 Codex 後，先確認電腦藍牙已開啟。
+在 Codex 中送出任意訊息，Codex 會嘗試連到硬體，StickS3 應該會顯示配對碼。
 
-CLI fallback:
-
-For the first BLE pairing on a new computer, start with a foreground `busy`
-test so macOS can show the pairing prompt:
+首次在新電腦上配對時，如果想手動觸發前景配對流程，可以用：
 
 ```bash
 python3 ~/.codex/plugins/cache/codex-usage-stick-marketplace/codex-usage-stick/0.4.0/scripts/codex_usage_ble_bridge.py --verbose --state busy
 ```
 
-The StickS3 should show a pairing code. Enter that code on the computer to
-finish the BLE pairing. Once the hardware starts showing usage information,
-stop the foreground test with `Command-C` / `Ctrl-C`.
+StickS3 顯示配對碼後，在電腦上完成配對。硬體開始顯示使用資訊後，可用
+`Command-C` / `Ctrl-C` 停掉這個前景測試。
 
-Then submit any prompt in a project where the plugin hook is trusted. The
-plugin hook should start the BLE bridge automatically.
+之後在 plugin hook 已信任的專案中送出任意 prompt，hook 應該就會自動啟動 bridge。
 
-Check hook startup:
+檢查 hook 是否有啟動：
 
 ```bash
 tail -n 20 ~/.codex/codex-usage-bridge/hook.log
 ```
 
-You should see `UserPromptSubmit`.
+你應該能看到 `UserPromptSubmit`。
 
-When Codex asks for a permission approval, the StickS3 should show an approval
-panel. Press A to allow or B to deny. If the StickS3 is offline, Codex falls
-back to the normal local approval prompt.
+當 Codex 需要權限確認時，StickS3 應該顯示核准面板：
 
-Check BLE packets:
+- 按 A：允許
+- 按 B：拒絕
+
+如果 StickS3 不在線，Codex 會回退到本機原本的權限確認視窗。
+
+檢查 BLE 傳輸：
 
 ```bash
 tail -n 40 ~/.codex/codex-usage-bridge/bridge.log
 ```
 
-A healthy log contains lines like:
+正常 log 會看到：
 
 ```text
 sent {"state":"busy","tokens":...,"primary":...,"secondary":...}
 ```
 
-### 4. macOS LaunchAgent Mode
+### 4. macOS LaunchAgent 常駐模式
 
-On some macOS setups, starting BLE from inside `Codex.app` can crash the Python
-bridge with a TCC privacy error because the app bundle does not declare
-`NSBluetoothAlwaysUsageDescription`. The failure looks like:
+在某些 macOS 環境裡，若 BLE 是從 `Codex.app` 內部責任鏈直接啟動，Python bridge
+可能會因為 TCC 隱私規則被系統中止。常見錯誤會像這樣：
 
 ```text
 Termination Reason: Namespace TCC
@@ -219,18 +208,16 @@ This app has crashed because it attempted to access privacy-sensitive data
 without a usage description.
 ```
 
-If that happens, use a `launchd`-managed bridge instead of relying on the
-plugin's `start_bridge.py --supervise` process chain. This repo includes a
-working launcher pair:
+如果你遇到這種情況，建議不要依賴 plugin 的 `start_bridge.py --supervise`，
+而改用 `launchd` 管理的常駐 bridge。這個 repo 已經內建：
 
 - `launchagents/com.wangeva.codex-body-ble.plist`
 - `scripts/run_codex_body_ble_launchagent.sh`
 
-The launcher reads `~/.codex/codex-usage-bridge/config.json` and runs the BLE
-bridge directly under the user's login session, which avoids the Codex app TCC
-chain.
+這個模式會讀取 `~/.codex/codex-usage-bridge/config.json`，並在使用者登入後直接啟動
+BLE bridge，避開 `Codex.app` 的 TCC 責任鏈。
 
-Install the LaunchAgent:
+安裝方式：
 
 ```bash
 mkdir -p ~/.codex/codex-usage-bridge ~/Library/LaunchAgents
@@ -241,15 +228,14 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.wangeva.codex-body-b
 launchctl kickstart -k gui/$(id -u)/com.wangeva.codex-body-ble
 ```
 
-Check status:
+檢查狀態：
 
 ```bash
 launchctl print gui/$(id -u)/com.wangeva.codex-body-ble
 tail -n 60 ~/.codex/codex-usage-bridge/launchagent.err.log
 ```
 
-If your environment has multiple NUS BLE devices, lock the bridge to the target
-device after the first successful pairing:
+如果你的環境裡有多個支援 NUS 的 BLE 裝置，建議在第一次成功連線後把目標鎖定到裝置：
 
 ```json
 {
@@ -263,81 +249,73 @@ device after the first successful pairing:
 }
 ```
 
-Notes:
+補充說明：
 
-- `name` is the advertised device name shown by the StickS3.
-- `address` can be a CoreBluetooth device UUID on macOS, not only a MAC-like
-  address.
-- Use `address` when name-based discovery sometimes matches the wrong NUS
-  peripheral.
-- You can usually recover the correct macOS device UUID from `bluetoothd` logs
-  after one successful connect.
+- `name` 是 StickS3 廣播出來的裝置名稱
+- `address` 在 macOS 上可以是 CoreBluetooth device UUID，不一定是 MAC 形式
+- 若只靠名稱掃描會誤抓其他 NUS 裝置，請優先設定 `address`
+- 通常在第一次成功連線後，可從 `bluetoothd` 系統 log 找到正確的裝置 UUID
 
-### 5. One-Click Reconnect
+### 5. 一鍵重連
 
-This repo also includes a manual reconnect helper:
+這個 repo 也附帶一個手動重連腳本：
 
 - `scripts/reconnect_codex_body_ble.command`
 
-Copy it anywhere convenient, or wrap it in a small `.app`, then double-click it
-whenever you want to force a reconnect without typing terminal commands. The
-script:
+你可以把它複製到任意方便的位置，或再包成 `.app`，之後雙擊即可，不必再手打指令。
 
-- reloads `com.wangeva.codex-body-ble`
-- restarts the BLE bridge
-- prints the latest bridge log in Terminal
+這個腳本會：
 
-### 6. Move The Stick To Another Computer
+- reload `com.wangeva.codex-body-ble`
+- 重啟 BLE bridge
+- 在 Terminal 顯示最新 bridge log
 
-The StickS3 connects over BLE, not Wi-Fi. To move the same StickS3 to another
-computer, first stop the bridge on the old computer or quit Codex:
+### 6. 把 Stick 換到另一台電腦
+
+StickS3 走的是 BLE，不是 Wi-Fi。
+要把同一支 StickS3 換到另一台電腦，請先在舊電腦停掉 bridge 或關掉 Codex：
 
 ```bash
 cd codex-desktop-buddy
 python3 plugins/codex-usage-stick/scripts/start_bridge.py --stop
 ```
 
-Then open Codex on the new computer, install and trust the plugin, and submit
-any prompt. The `UserPromptSubmit` hook starts the local BLE bridge and connects
-to the StickS3.
+然後在新電腦上安裝 plugin、信任 hooks，再送出任意 prompt。
+`UserPromptSubmit` hook 會自動啟動本地 bridge 並連到 StickS3。
 
-If it does not connect, restart the StickS3 and check the new computer's bridge
-log:
+如果沒有連上，請重啟 StickS3，然後查看新電腦的 bridge log：
 
 ```bash
 tail -n 80 ~/.codex/codex-usage-bridge/bridge.log
 ```
 
-A StickS3 should be connected to one computer at a time. If the old computer is
-still running the bridge, the new computer may see the device but fail to claim
-the BLE connection.
+同一時間 StickS3 最好只連到一台電腦。
+如果舊電腦還在跑 bridge，新電腦可能看得到裝置，但搶不到 BLE 連線。
 
-## Current Status
+## 目前狀態
 
-This is a working prototype.
+這是一個可用中的原型。
 
-Tested:
+已驗證：
 
-- M5Stack StickS3 firmware build and upload.
-- BLE advertising as `Codex-XXXX`.
-- Codex usage packets sent from macOS to StickS3.
-- Portrait usage dashboard.
-- Landscape usage dashboard.
-- Landscape GIF rendering through a small canvas to avoid slow direct LCD
-  pixel drawing.
-- Local Codex plugin startup on `SessionStart` and `UserPromptSubmit`.
-- Local Codex `PermissionRequest` hook forwarding to StickS3.
-- StickS3 approve/cancel handling for Codex permission prompts.
-- Hook diagnostics and bridge diagnostics.
+- M5Stack StickS3 韌體可正常編譯與燒錄
+- 裝置可用 `Codex-XXXX` 名稱做 BLE 廣播
+- macOS 可把 Codex 使用量封包送到 StickS3
+- 直式使用量儀表板
+- 橫式使用量儀表板
+- 透過小型 canvas 做橫式 GIF 顯示，避免直接畫 LCD 太慢
+- 本地 Codex plugin 可在 `SessionStart` 與 `UserPromptSubmit` 啟動
+- 本地 `PermissionRequest` hook 可轉送到 StickS3
+- StickS3 可處理 Codex 權限請求的允許 / 取消
+- hook 診斷與 bridge 診斷流程
 
-Testing:
+仍在進行中：
 
-- A polished public pet-generation pipeline. GIF pet creation is still a work
-  in progress.
+- 更完整、可公開使用的 pet 生成流程
 
-## Packet Format
+## 封包格式
 
-The bridge sends compact JSON over BLE:
+bridge 透過 BLE 傳送精簡 JSON：
 
 ```json
 {
@@ -351,34 +329,34 @@ The bridge sends compact JSON over BLE:
 }
 ```
 
-| Field | Meaning |
+| 欄位 | 說明 |
 | --- | --- |
-| `state` | Pet state: `busy`, `idle`, `completed`, `attention`, `dizzy`, `heart`, or `sleep` |
-| `tokens` | Total token usage value read by the bridge |
-| `primary` | 5-hour usage percentage |
-| `secondary` | 7-day usage percentage |
-| `primary_resets_at` | Unix timestamp for primary reset |
-| `secondary_resets_at` | Unix timestamp for secondary reset |
-| `now` | Sender timestamp |
+| `state` | 寵物狀態：`busy`、`idle`、`completed`、`attention`、`dizzy`、`heart`、`sleep` |
+| `tokens` | bridge 讀到的總 token 使用量 |
+| `primary` | 5 小時使用量百分比 |
+| `secondary` | 7 天使用量百分比 |
+| `primary_resets_at` | 主視窗重置 Unix timestamp |
+| `secondary_resets_at` | 次視窗重置 Unix timestamp |
+| `now` | 傳送端時間 |
 
-## GIF Character Pack Format
+## GIF 角色包格式
 
-A character pack is a folder containing `manifest.json` and GIF files.
+角色包是一個資料夾，裡面包含 `manifest.json` 和各狀態 GIF。
 
-Pet state meanings:
+各狀態意義：
 
-| State | Meaning |
+| 狀態 | 說明 |
 | --- | --- |
-| `sleep` | Codex has not been used for a long time |
-| `idle` | Normal state |
-| `busy` | Codex is running |
-| `attention` | Codex sent a permission request |
-| `completed` | Task completed |
-| `celebrate` | Reserved for pet upgrades; currently not called |
-| `dizzy` | Triggered by shaking the device |
-| `heart` | Triggered by pressing B on the normal screen |
+| `sleep` | 很久沒有使用 Codex |
+| `idle` | 一般待機 |
+| `busy` | Codex 正在運作 |
+| `attention` | Codex 發出權限請求 |
+| `completed` | 任務完成 |
+| `celebrate` | 保留給寵物升級，目前未呼叫 |
+| `dizzy` | 搖晃裝置觸發 |
+| `heart` | 正常畫面按 B 觸發 |
 
-Example:
+範例：
 
 ```json
 {
@@ -396,36 +374,34 @@ Example:
 }
 ```
 
-Place character folders under `data/characters/`, for example:
+角色資料夾放在 `data/characters/`，例如：
 
 ```text
 codex-desktop-buddy/data/characters/Mao/
 ```
 
-To update the pet assets, open Terminal in the `codex-desktop-buddy` directory
-and run:
+更新寵物素材後，在 `codex-desktop-buddy` 目錄執行：
 
 ```bash
 pio run -e m5stack-sticks3 -t uploadfs
 ```
 
-When flashing firmware or uploading filesystem data, hold the lower-left side
-button to enter flashing mode. Short-press twice to power off, and short-press
-once to power on.
+燒錄韌體或上傳檔案系統時，按住左下按鍵進入燒錄模式。
+短按兩下關機，短按一下開機。
 
-Recommended source animation target:
+建議的原始動畫規格：
 
-- 144x156 frames.
-- Transparent background.
-- Consistent character design across all states.
-- No text, UI elements, shadows, or complex scenery inside the GIF.
-- Keep the pack small enough for LittleFS.
+- 144x156 frame
+- 透明背景
+- 各狀態角色造型一致
+- 不要把文字、UI、陰影或複雜背景畫進 GIF
+- 檔案大小要控制在 LittleFS 可接受範圍內
 
-## Troubleshooting
+## 疑難排解
 
-Use the full guide in [docs/USAGE.md](docs/USAGE.md#troubleshooting).
+完整排查流程請看 [docs/USAGE.md](docs/USAGE.md#troubleshooting)。
 
-Common checks:
+常用檢查指令：
 
 ```bash
 python3 plugins/codex-usage-stick/scripts/start_bridge.py --status
@@ -433,29 +409,35 @@ tail -n 20 ~/.codex/codex-usage-bridge/hook.log
 tail -n 40 ~/.codex/codex-usage-bridge/bridge.log
 ```
 
-If Codex shows a hook warning about async hooks, update to this version. The
-plugin hooks in this repo are synchronous and quickly start a background bridge.
+如果 Codex 提示 hook 是 async warning，請更新到這個版本。這個 repo 內的 hooks
+是同步設計，只負責快速啟動背景 bridge。
 
-If first-time Bluetooth pairing fails, or the bridge log shows
-`Peer removed pairing information`, reset the macOS BLE pairing record:
+如果首次藍牙配對失敗，或 bridge log 出現：
 
-1. Open macOS `System Settings -> Bluetooth`.
-2. Find the `Codex-XXXX` device and choose `Forget This Device`.
-3. Turn Mac Bluetooth off and on again.
-4. Restart the StickS3.
-5. Submit a prompt in Codex to let the plugin reconnect.
+```text
+Peer removed pairing information
+```
 
-If the plugin bridge crashes with a TCC privacy error on macOS, switch to the
-LaunchAgent flow above. That mode keeps the BLE bridge outside the `Codex.app`
-responsibility chain and is the recommended setup for day-to-day use.
+請重設 macOS 的 BLE 配對紀錄：
 
-## Credits
+1. 打開 macOS `System Settings -> Bluetooth`
+2. 找到 `Codex-XXXX`
+3. 選擇 `Forget This Device`
+4. 把 Mac 藍牙關掉再打開
+5. 重啟 StickS3
+6. 回到 Codex 送出 prompt 讓 plugin 重新連線
+
+如果 plugin bridge 在 macOS 上因 TCC 隱私錯誤而崩潰，請改用上面的
+LaunchAgent 常駐方案。這會把 BLE bridge 從 `Codex.app` 的責任鏈切出去，
+比較適合作為日常穩定使用方式。
+
+## 致謝
 
 Made by OpenELAB Cris.
 
 Forked from the Claude Desktop Buddy reference firmware by Felix Rieseberg and
 Anthropic.
 
-## License
+## 授權
 
-This fork keeps the upstream project license. See [LICENSE](LICENSE).
+此分支沿用上游專案授權，請參考 [LICENSE](LICENSE)。
