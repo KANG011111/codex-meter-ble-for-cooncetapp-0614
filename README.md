@@ -207,7 +207,87 @@ A healthy log contains lines like:
 sent {"state":"busy","tokens":...,"primary":...,"secondary":...}
 ```
 
-### 4. Move The Stick To Another Computer
+### 4. macOS LaunchAgent Mode
+
+On some macOS setups, starting BLE from inside `Codex.app` can crash the Python
+bridge with a TCC privacy error because the app bundle does not declare
+`NSBluetoothAlwaysUsageDescription`. The failure looks like:
+
+```text
+Termination Reason: Namespace TCC
+This app has crashed because it attempted to access privacy-sensitive data
+without a usage description.
+```
+
+If that happens, use a `launchd`-managed bridge instead of relying on the
+plugin's `start_bridge.py --supervise` process chain. This repo includes a
+working launcher pair:
+
+- `launchagents/com.wangeva.codex-body-ble.plist`
+- `scripts/run_codex_body_ble_launchagent.sh`
+
+The launcher reads `~/.codex/codex-usage-bridge/config.json` and runs the BLE
+bridge directly under the user's login session, which avoids the Codex app TCC
+chain.
+
+Install the LaunchAgent:
+
+```bash
+mkdir -p ~/.codex/codex-usage-bridge ~/Library/LaunchAgents
+cp scripts/run_codex_body_ble_launchagent.sh ~/.codex/codex-usage-bridge/
+chmod +x ~/.codex/codex-usage-bridge/run_codex_body_ble_launchagent.sh
+cp launchagents/com.wangeva.codex-body-ble.plist ~/Library/LaunchAgents/
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.wangeva.codex-body-ble.plist
+launchctl kickstart -k gui/$(id -u)/com.wangeva.codex-body-ble
+```
+
+Check status:
+
+```bash
+launchctl print gui/$(id -u)/com.wangeva.codex-body-ble
+tail -n 60 ~/.codex/codex-usage-bridge/launchagent.err.log
+```
+
+If your environment has multiple NUS BLE devices, lock the bridge to the target
+device after the first successful pairing:
+
+```json
+{
+  "name": "Codex-XXXX",
+  "address": "YOUR-COREBLUETOOTH-DEVICE-UUID",
+  "interval": 5.0,
+  "scan_timeout": 15.0,
+  "restart_delay": 5.0,
+  "verbose": true,
+  "no_approval_proxy": true
+}
+```
+
+Notes:
+
+- `name` is the advertised device name shown by the StickS3.
+- `address` can be a CoreBluetooth device UUID on macOS, not only a MAC-like
+  address.
+- Use `address` when name-based discovery sometimes matches the wrong NUS
+  peripheral.
+- You can usually recover the correct macOS device UUID from `bluetoothd` logs
+  after one successful connect.
+
+### 5. One-Click Reconnect
+
+This repo also includes a manual reconnect helper:
+
+- `scripts/reconnect_codex_body_ble.command`
+
+Copy it anywhere convenient, or wrap it in a small `.app`, then double-click it
+whenever you want to force a reconnect without typing terminal commands. The
+script:
+
+- reloads `com.wangeva.codex-body-ble`
+- restarts the BLE bridge
+- prints the latest bridge log in Terminal
+
+### 6. Move The Stick To Another Computer
 
 The StickS3 connects over BLE, not Wi-Fi. To move the same StickS3 to another
 computer, first stop the bridge on the old computer or quit Codex:
@@ -364,6 +444,10 @@ If first-time Bluetooth pairing fails, or the bridge log shows
 3. Turn Mac Bluetooth off and on again.
 4. Restart the StickS3.
 5. Submit a prompt in Codex to let the plugin reconnect.
+
+If the plugin bridge crashes with a TCC privacy error on macOS, switch to the
+LaunchAgent flow above. That mode keeps the BLE bridge outside the `Codex.app`
+responsibility chain and is the recommended setup for day-to-day use.
 
 ## Credits
 

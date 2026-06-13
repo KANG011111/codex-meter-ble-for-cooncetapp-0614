@@ -1,4 +1,5 @@
 .pio/
+.platformio/
 .vscode/
 .DS_Store
 data/*
