@@ -30,6 +30,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "restart_delay": 5.0,
     "verbose": True,
     "no_approval_proxy": True,
+    "external_bridge": False,
 }
 
 SHUTDOWN = False
@@ -99,6 +100,10 @@ def bridge_command(cfg: dict[str, Any]) -> list[str]:
     return cmd
 
 
+def external_bridge_enabled(cfg: dict[str, Any]) -> bool:
+    return bool(cfg.get("external_bridge"))
+
+
 def supervisor_command() -> list[str]:
     return [sys.executable, str(Path(__file__).resolve()), "--supervise"]
 
@@ -114,6 +119,8 @@ def supervise_bridge() -> int:
 
     while not SHUTDOWN:
         cfg = load_config()
+        if external_bridge_enabled(cfg):
+            return 0
         proc = subprocess.Popen(bridge_command(cfg), cwd=str(PLUGIN_ROOT))
         while proc.poll() is None:
             if SHUTDOWN:
@@ -134,6 +141,8 @@ def start_bridge(foreground: bool = False) -> int:
     cfg = load_config()
     if not BRIDGE_SCRIPT.exists():
         return 2
+    if external_bridge_enabled(cfg):
+        return 0
 
     if foreground:
         return subprocess.call(bridge_command(cfg), cwd=str(PLUGIN_ROOT))

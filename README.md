@@ -245,7 +245,8 @@ tail -n 60 ~/.codex/codex-usage-bridge/launchagent.err.log
   "scan_timeout": 15.0,
   "restart_delay": 5.0,
   "verbose": true,
-  "no_approval_proxy": true
+  "no_approval_proxy": true,
+  "external_bridge": true
 }
 ```
 
@@ -253,20 +254,29 @@ tail -n 60 ~/.codex/codex-usage-bridge/launchagent.err.log
 
 - `name` 是 StickS3 廣播出來的裝置名稱
 - `address` 在 macOS 上可以是 CoreBluetooth device UUID，不一定是 MAC 形式
+- `external_bridge: true` 代表 plugin hook 不再從 `Codex.app` 內直接啟動 BLE
+  bridge，而是交給 `LaunchAgent` 常駐程序管理
 - 若只靠名稱掃描會誤抓其他 NUS 裝置，請優先設定 `address`
 - 通常在第一次成功連線後，可從 `bluetoothd` 系統 log 找到正確的裝置 UUID
 
 ### 5. 一鍵重連
 
-這個 repo 也附帶一個手動重連腳本：
+這個 repo 也附帶兩個手動重連入口：
 
 - `scripts/reconnect_codex_body_ble.command`
+- `scripts/reconnect_codex_body_ble_standalone.sh`
 
-你可以把它複製到任意方便的位置，或再包成 `.app`，之後雙擊即可，不必再手打指令。
+建議做法：
+
+- `.command` 適合直接複製到桌面後雙擊執行
+- `reconnect_codex_body_ble_standalone.sh` 適合被 `.app` 或 AppleScript 包裝呼叫
+
+這兩個腳本都會先檢查 `LaunchAgent` 是否已載入；已存在時只做 `kickstart -k`，
+不存在時才 `bootstrap`，避免不必要的 `bootout` 導致 agent 狀態混亂。
 
 這個腳本會：
 
-- reload `com.wangeva.codex-body-ble`
+- 重新啟動 `com.wangeva.codex-body-ble`
 - 重啟 BLE bridge
 - 在 Terminal 顯示最新 bridge log
 

@@ -27,6 +27,7 @@ HOOK_LOG_PATH = STATE_DIR / "hook.log"
 APPROVAL_SOCK_PATH = STATE_DIR / "approval.sock"
 APPROVAL_WAIT_SEC = 45.0
 APPROVAL_CONNECT_SEC = 4.0
+CONFIG_PATH = STATE_DIR / "config.json"
 
 
 def now_iso() -> str:
@@ -65,6 +66,14 @@ def env_snapshot() -> dict[str, str | None]:
         "PWD",
     ]
     return {key: os.environ.get(key) for key in keys}
+
+
+def load_config() -> dict[str, Any]:
+    try:
+        loaded = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return loaded if isinstance(loaded, dict) else {}
 
 
 def permission_output(behavior: str, message: str) -> dict[str, Any]:
@@ -155,30 +164,39 @@ def main() -> int:
         "stdin_preview": stdin_text[:4096],
     })
 
-    try:
-        proc = subprocess.run(
-            [sys.executable, str(START_BRIDGE)],
-            cwd=str(PLUGIN_ROOT),
-            capture_output=True,
-            text=True,
-            timeout=6,
-            check=False,
-        )
+    cfg = load_config()
+    if cfg.get("external_bridge"):
         append_log({
             "time": now_iso(),
             "event": args.event,
-            "phase": "start_bridge",
-            "returncode": proc.returncode,
-            "stdout": proc.stdout[-2000:],
-            "stderr": proc.stderr[-2000:],
+            "phase": "start_bridge_skipped",
+            "reason": "external_bridge",
         })
-    except Exception as exc:  # pragma: no cover - hook must stay non-fatal
-        append_log({
-            "time": now_iso(),
-            "event": args.event,
-            "phase": "error",
-            "error": repr(exc),
-        })
+    else:
+        try:
+            proc = subprocess.run(
+                [sys.executable, str(START_BRIDGE)],
+                cwd=str(PLUGIN_ROOT),
+                capture_output=True,
+                text=True,
+                timeout=6,
+                check=False,
+            )
+            append_log({
+                "time": now_iso(),
+                "event": args.event,
+                "phase": "start_bridge",
+                "returncode": proc.returncode,
+                "stdout": proc.stdout[-2000:],
+                "stderr": proc.stderr[-2000:],
+            })
+        except Exception as exc:  # pragma: no cover - hook must stay non-fatal
+            append_log({
+                "time": now_iso(),
+                "event": args.event,
+                "phase": "error",
+                "error": repr(exc),
+            })
 
     if args.event == "PermissionRequest":
         try:
