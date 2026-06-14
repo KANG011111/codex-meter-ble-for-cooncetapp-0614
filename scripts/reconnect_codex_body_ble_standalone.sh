@@ -1,7 +1,7 @@
 #!/bin/zsh
 set -euo pipefail
 
-LABEL="com.wangeva.codex-body-ble"
+LABEL="com.codexmeter.body-ble"
 AGENT_PATH="$HOME/Library/LaunchAgents/$LABEL.plist"
 STATE_DIR="$HOME/.codex/codex-usage-bridge"
 LOG_PATH="$STATE_DIR/launchagent.err.log"

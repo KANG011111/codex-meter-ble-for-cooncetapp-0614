@@ -3,11 +3,13 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.wangeva.codex-body-ble</string>
+  <string>com.codexmeter.body-ble</string>
 
   <key>ProgramArguments</key>
   <array>
-    <string>/Users/wangeva/.codex/codex-usage-bridge/run_codex_body_ble_launchagent.sh</string>
+    <string>/bin/zsh</string>
+    <string>-lc</string>
+    <string>exec "$HOME/.codex/codex-usage-bridge/run_codex_body_ble_launchagent.sh"</string>
   </array>
 
   <key>RunAtLoad</key>
@@ -17,7 +19,7 @@
   <true/>
 
   <key>WorkingDirectory</key>
-  <string>/Users/wangeva/.codex/codex-usage-bridge</string>
+  <string>/tmp</string>
 
   <key>EnvironmentVariables</key>
   <dict>
@@ -32,9 +34,9 @@
   <integer>10</integer>
 
   <key>StandardOutPath</key>
-  <string>/Users/wangeva/.codex/codex-usage-bridge/launchagent.out.log</string>
+  <string>/tmp/com.codexmeter.body-ble.out.log</string>
 
   <key>StandardErrorPath</key>
-  <string>/Users/wangeva/.codex/codex-usage-bridge/launchagent.err.log</string>
+  <string>/tmp/com.codexmeter.body-ble.err.log</string>
 </dict>
 </plist>

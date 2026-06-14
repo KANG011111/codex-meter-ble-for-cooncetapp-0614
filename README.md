@@ -211,7 +211,7 @@ without a usage description.
 如果你遇到這種情況，建議不要依賴 plugin 的 `start_bridge.py --supervise`，
 而改用 `launchd` 管理的常駐 bridge。這個 repo 已經內建：
 
-- `launchagents/com.wangeva.codex-body-ble.plist`
+- `launchagents/com.codexmeter.body-ble.plist`
 - `scripts/run_codex_body_ble_launchagent.sh`
 
 這個模式會讀取 `~/.codex/codex-usage-bridge/config.json`，並在使用者登入後直接啟動
@@ -223,15 +223,15 @@ BLE bridge，避開 `Codex.app` 的 TCC 責任鏈。
 mkdir -p ~/.codex/codex-usage-bridge ~/Library/LaunchAgents
 cp scripts/run_codex_body_ble_launchagent.sh ~/.codex/codex-usage-bridge/
 chmod +x ~/.codex/codex-usage-bridge/run_codex_body_ble_launchagent.sh
-cp launchagents/com.wangeva.codex-body-ble.plist ~/Library/LaunchAgents/
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.wangeva.codex-body-ble.plist
-launchctl kickstart -k gui/$(id -u)/com.wangeva.codex-body-ble
+cp launchagents/com.codexmeter.body-ble.plist ~/Library/LaunchAgents/
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.codexmeter.body-ble.plist
+launchctl kickstart -k gui/$(id -u)/com.codexmeter.body-ble
 ```
 
 檢查狀態：
 
 ```bash
-launchctl print gui/$(id -u)/com.wangeva.codex-body-ble
+launchctl print gui/$(id -u)/com.codexmeter.body-ble
 tail -n 60 ~/.codex/codex-usage-bridge/launchagent.err.log
 ```
 
@@ -276,7 +276,7 @@ tail -n 60 ~/.codex/codex-usage-bridge/launchagent.err.log
 
 這個腳本會：
 
-- 重新啟動 `com.wangeva.codex-body-ble`
+- 重新啟動 `com.codexmeter.body-ble`
 - 重啟 BLE bridge
 - 在 Terminal 顯示最新 bridge log
 

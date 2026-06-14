@@ -1,9 +1,25 @@
 #!/bin/zsh
 set -euo pipefail
 
-PYTHON_BIN="/opt/homebrew/opt/python@3.14/bin/python3.14"
-PLUGIN_ROOT="/Users/wangeva/.codex/plugins/cache/codex-usage-stick-marketplace/codex-usage-stick/0.4.0"
-STATE_DIR="/Users/wangeva/.codex/codex-usage-bridge"
+if [[ -x "/opt/homebrew/opt/python@3.14/bin/python3.14" ]]; then
+  PYTHON_BIN="/opt/homebrew/opt/python@3.14/bin/python3.14"
+else
+  PYTHON_BIN="$(command -v python3)"
+fi
+
+PLUGIN_ROOT="${CODEX_USAGE_STICK_PLUGIN_ROOT:-}"
+if [[ -z "$PLUGIN_ROOT" ]]; then
+  CACHE_ROOT="$HOME/.codex/plugins/cache/codex-usage-stick-marketplace/codex-usage-stick"
+  setopt local_options null_glob
+  versions=("$CACHE_ROOT"/*(N))
+  if (( ${#versions[@]} == 0 )); then
+    echo "Codex Usage Stick plugin cache not found at $CACHE_ROOT" >&2
+    exit 1
+  fi
+  PLUGIN_ROOT="${versions[-1]}"
+fi
+
+STATE_DIR="$HOME/.codex/codex-usage-bridge"
 PID_PATH="$STATE_DIR/bridge.pid"
 CONFIG_PATH="$STATE_DIR/config.json"
 BRIDGE_PY="$PLUGIN_ROOT/scripts/codex_usage_ble_bridge.py"
